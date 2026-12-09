@@ -1,0 +1,25 @@
+# Files that are large, generated, or machine-specific
+
+# model weights -- fetched by scripts/fetch-iq4-xs.py
+*.gguf
+*.strata
+*.safetensors
+
+# engine packages
+*.tar.gz
+*.zip
+
+# benchmark output
+*.log
+rawdata/
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# python
+__pycache__/
+*.pyc
+.venv/

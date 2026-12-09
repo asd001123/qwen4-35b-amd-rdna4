@@ -1,0 +1,104 @@
+{
+  "machine": {
+    "gpu": "AMD Radeon RX 9060 XT 16 GB (gfx1200, RDNA4)",
+    "driver": "32.0.32015.7029",
+    "ram_gb": 32,
+    "os": "Windows 11",
+    "vram_free_vulkan_mib": 15419,
+    "vram_free_strata_mib": 12820,
+    "measured_bandwidth_gbs": 280.3
+  },
+  "measured_at": "2026-12-09",
+  "protocol": {
+    "stream": false,
+    "thinking": "off",
+    "temperature": 0.7,
+    "max_tokens": 250,
+    "prompt": "Explain what a neural network is in three sentences.",
+    "timing_source": "server timings.predicted_per_second"
+  },
+  "runs": [
+    {
+      "id": "strata-balanced-strata",
+      "engine": "strata 0.1.73 + q4_lite",
+      "format": ".strata",
+      "model": "Balanced",
+      "bits_per_expert": 4.85,
+      "model_gb": 22.64,
+      "context": 131072,
+      "decode_tok_s": [13.8, 15.5, 14.8, 14.3],
+      "decode_mean": 14.5,
+      "prefill_tok_s": 115,
+      "experts_vram": 6142,
+      "experts_ram": 4098,
+      "gpu_util_pct": 8,
+      "verdict": "too slow: 40% of experts over PCIe"
+    },
+    {
+      "id": "strata-compact-strata",
+      "engine": "strata 0.1.76 + q4_lite",
+      "format": ".strata",
+      "model": "Compact",
+      "bits_per_expert": 2.13,
+      "model_gb": 11.49,
+      "context": 131072,
+      "decode_tok_s": [47.5, 49.6, 49.7, 49.6, 49.9],
+      "decode_mean": 49.7,
+      "prefill_tok_s": 115,
+      "experts_vram": 10240,
+      "experts_ram": 0,
+      "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
+      "verdict": "works, template-flat prose"
+    },
+    {
+      "id": "vulkan-iq2-32k",
+      "engine": "llama.cpp b13095 Vulkan",
+      "format": "GGUF",
+      "model": "UD-IQ2_XXS",
+      "bits_per_expert": 1.93,
+      "context": 32768,
+      "decode_tok_s": [42.3, 43.8, 44.6, 44.6],
+      "bench_decode_tok_s": 79.51,
+      "bench_decode_std": 4.94,
+      "bench_prefill_tok_s": 1400.8,
+      "verdict": "fast but 32K context only"
+    },
+    {
+      "id": "vulkan-iq2-128k",
+      "engine": "llama.cpp b13095 Vulkan",
+      "format": "GGUF",
+      "model": "UD-IQ2_XXS",
+      "bits_per_expert": 1.93,
+      "context": 131072,
+      "decode_tok_s": [20.2, 24.9, 19.3, 21.0],
+      "decode_mean": 21.4,
+      "verdict": "128K does not fit, 3.7x slower"
+    },
+    {
+      "id": "strata-iq4-xs-gguf",
+      "engine": "strata 0.1.76 + q4_lite",
+      "format": "GGUF",
+      "model": "UD-IQ4_XS",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "sha1": "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c",
+      "bits_per_expert": 4.25,
+      "model_gb": 20.52,
+      "context": 131072,
+      "decode_tok_s": [56.0, 59.2, 58.9, 57.9],
+      "decode_mean": 58.0,
+      "long_output_tok_s": 56.6,
+      "long_output_tokens": 217,
+      "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
+      "verdict": "CHOSEN: 20% faster than Compact at 2x the precision"
+    }
+  ],
+  "switch_ab": [
+    {"config": "baseline (Compact)", "decode_mean": 48.4},
+    {"config": "+ STRATA_ATTN_LANECELL=0", "decode_mean": 49.7, "delta_pct": 2.7},
+    {"config": "+ LANECELL + MTP_SIDE_STREAM + PF_FUSED", "decode_mean": 47.9, "delta_pct": -1.0}
+  ],
+  "reference_points": [
+    {"model": "Qwen3.5-9B IQ4_XS dense", "size_gib": 4.80, "predicted": 58.4, "measured": 58.4},
+    {"model": "Qwen3.8-27B IQ3_XXS dense", "size_gib": 10.17, "predicted": 27.6, "measured": 22.4}
+  ]
+}
