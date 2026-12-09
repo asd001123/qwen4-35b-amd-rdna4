@@ -25,7 +25,8 @@ REPO = "unsloth/Qwen4-35B-A3B-GGUF"
 REVISION = "85a51187d937d87d799be9a10fa30732ee31432c"
 MIRROR = f"https://hf-mirror.com/{REPO}/resolve/{REVISION}/"
 DEFAULT_DEST = os.path.join(
-    os.environ.get("STRATA_DATA_DIR", r"E:\ai\Strata\新建文件夹"),
+    os.environ.get("STRATA_DATA_DIR", os.path.join(os.path.expanduser("~"),
+                                                   "Strata")),
     "models", "qwen4-35b-a3b")
 
 # remote path, expected bytes, sha256 (None = Strata does not pin it)

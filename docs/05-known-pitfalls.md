@@ -51,7 +51,7 @@ engines` that a `q4_lite` row exists.
 
 ```
 server.py: error: the model's tokenizer is missing
-(E:\ai\Strata\…\packs\qwen4-35b-a3b-balanced\tokenizer\vocab.json); run setup again
+(<DATA>\packs\qwen4-35b-a3b-balanced\tokenizer\vocab.json); run setup again
 ```
 
 **Cause** The HF repo ships `tokenizer/tokenizer.json`, but the engine wants

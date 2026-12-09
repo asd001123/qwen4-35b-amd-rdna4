@@ -5,11 +5,14 @@ card.
 
 ## 0. Decide where the models live
 
-Strata's default data folder is `<Strata install dir>\新建文件夹`. Keep it, or
-move it deliberately — the launch configuration records an absolute path, and
-changing it later means re-checking 33 GB.
+Strata creates a data folder next to its install directory on first run (the app
+names it; `strata models list` prints the path it is using). Keep it, or move it
+deliberately — the launch configuration records an absolute path, and changing it
+later means re-checking 33 GB.
 
-This build: `E:\ai\Strata\新建文件夹\models\qwen4-35b-a3b\`
+This build: `<DATA>\models\qwen4-35b-a3b\` — every path below is written against a
+`<STRATA_DIR>` (the install directory) and `<DATA>` (the data folder) placeholder
+so the commands are copy-pasteable on any machine.
 
 ## 1. Install the Strata app
 
@@ -24,7 +27,7 @@ verifies them itself.
 NSIS installer, silent install works:
 
 ```
-Strata-0.2.29-windows-x64-setup.exe /S /D=E:\ai\Strata
+Strata-0.2.29-windows-x64-setup.exe /S /D=<STRATA_DIR>
 ```
 
 ## 2. Install the `q4_lite` engine by hand

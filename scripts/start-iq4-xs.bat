@@ -14,7 +14,15 @@ rem ---------------------------------------------------------------------------
 
 set STRATA_ROOT=%~dp0..\..
 if exist "%STRATA_ROOT%\control\bin\strata.cmd" goto found
-set STRATA_ROOT=E:\ai\Strata
+
+rem Not next to the repo: set this to your Strata install directory.
+set STRATA_ROOT=%STRATA_DIR%
+if not exist "%STRATA_ROOT%\control\bin\strata.cmd" (
+  echo Strata not found. Set STRATA_DIR to the folder holding control\bin\strata.cmd
+  echo   the default is usually %%LOCALAPPDATA%%\Programs\Strata or where the installer put it.
+  pause
+  exit /b 1
+)
 
 :found
 echo [1/3] Stopping any running instance...
