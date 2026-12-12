@@ -248,3 +248,42 @@ Long prompt at 128K with kv-resident 20480 (17,480 tokens): prefill 1749 t/s
 Caveat: these are short prompts. The lever trades KV streaming for expert
 residency, so a conversation that actually fills the window is the case still to
 measure.
+
+## Run 9 - the `--kv-resident` sweep, and a correction (2026-12-12, last)
+
+Run 8 compared two single loads and reported +9% (128K) / +21% (256K) for
+`--kv-resident 20480`. Both arms had been measured on a still-cold expert cache,
+so both numbers were too high and the 128K one was noise. Re-measured as a
+sweep - one load per point, one full 250-token warm-up, five measured runs,
+medians:
+
+| Context | 16384 | 20480 | 24576 | 32768 | 65536 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128K | 86.7 | 89.3 | 88.4 | 87.5 | 86.3 |
+| 256K | 88.2 | 86.6 | - | 81.5 | 84.3 |
+
+What survives:
+
+- **At 128K the knob does nothing.** 86.3-89.3 across a 4x range, the same as
+  run-to-run spread. Run 8's "+9%" was cold-cache noise.
+- **At 256K it matters a little**: 16384-20480 sits ~5% above 32768. Run 8's
+  "+21%" was the same cold effect on top of a real ~5%.
+- `--spec 3` vs `--spec 2`: noise (87.1 vs 86.7).
+
+Re-measured with the same warm protocol, the drafter is worth more than Run 6
+claimed:
+
+| Arm | decode median |
+| --- | ---: |
+| MTP off, 128K, kv 20480 | 62.0 |
+| **MTP on, 128K, kv 20480** | **89.3 (+44%)** |
+| MTP off, 256K | 61.9 |
+| **MTP on, 256K, kv 20480** | **86.6 (+40%)** |
+
+### The protocol lesson
+
+The first measured answer after a load is 20-40% slow: 53.3 on an arm whose
+median is 62.0; 60.7 on an arm whose median is 81.5; 42.3 on an arm whose median
+is 68.4. One 16-token "Hi" warm-up does not clear it - a full 250-token answer
+does. Every number in this file that was taken from a single cold batch (Runs 6,
+7, 8) is superseded by the tables above.

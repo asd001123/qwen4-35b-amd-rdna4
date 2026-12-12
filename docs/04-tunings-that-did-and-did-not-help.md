@@ -136,21 +136,27 @@ This is the single most useful lesson in the repository: on this card the
 *format and quant* decision dominated every runtime switch, by an order of
 magnitude.
 
-### `--kv-resident` - the one that did help (2026-12-12)
+### `--kv-resident` - worth ~5% at 256K, nothing at 128K (corrected)
 
-Listed elsewhere as a memory trade; measured, it is a speed trade too, and the
-best one here. Same pack, same drafter, only this number changed:
+First reported here as +9% / +21%; a proper sweep (one load per point, a full
+250-token warm-up, five runs) shrank that:
 
-| Context | kv-resident 32768 | kv-resident 20480 | delta |
-| --- | ---: | ---: | ---: |
-| 128K | 81.7 | **89.3** | +9% |
-| 256K | 72.2 | **87.1** | +21% |
+| Context | 16384 | 20480 | 24576 | 32768 | 65536 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128K | 86.7 | 89.3 | 88.4 | 87.5 | 86.3 |
+| 256K | 88.2 | 86.6 | - | 81.5 | 84.3 |
 
-20480 is the engine's minimum (`--kv-resident` help). Fewer KV cells in VRAM
-means more room for the expert cache: 606 -> 775 MiB free at 256K, and at 256K
-it more than pays back the ~12% that the reserved context was costing.
+At 128K it is noise across a 4x range. At 256K, 16384-20480 is ~5% ahead of
+32768, which is what the tight VRAM (599 MiB free after load) rewards. The
+original +21% was a cold-cache artifact, not a tuning win.
 
-`--spec 3` vs `--spec 2`: 87.1 vs 86.7 median. Noise; leave it at the default.
+Keep 20480: never worse, sometimes better, and it leaves more headroom for the
+desktop. 16384 is accepted by the engine even though the help text says the
+minimum is 20480.
 
-Still open: a conversation that really fills the window. Streaming more KV from
-pinned RAM could cost more there than the expert cache gains.
+### The measurement trap that made those numbers look bigger
+
+The first real answer after a load is 20-40% slower than the steady state (see
+docs/01 Run 9). `scripts/bench.py` warms with a 16-token "Hi", which does not
+clear it. Discard the first measured run, or warm with a 250-token answer.
+Every tuning delta smaller than ~10% in these documents needs that care.

@@ -76,26 +76,31 @@ Scripts: `scripts\enable-mtp.py` (one-time convert + run-config patch) and
 
 Same model, same pack, same protocol, only `--max-context` changed:
 
-| Context | MTP off | MTP on (kv-resident 32768) | MTP on (kv-resident 20480) |
-| --- | ---: | ---: | ---: |
-| 128K | 61.8 | 81.7 | **89.3** |
-| 256K | 61.9 | 72.2 | **87.1** |
+| Context | MTP off | MTP on |
+| --- | ---: | ---: |
+| 128K | 62.0 | **89.3** |
+| 256K | 61.9 | **86.6** |
 
-All medians, same protocol. `--kv-resident 20480` (the engine's minimum) is the
-cheapest 5-9% in this repository: it keeps fewer KV cells in VRAM and hands the
-rest to the expert cache, and at 256K it more than undoes the loss the reserved
-context caused (72.2 -> 87.1). `--spec 3` vs `--spec 2` is noise (86.7 vs 87.1).
+Medians of five runs, their protocol. The drafter is worth **+44% at 128K and
++40% at 256K**; once it is on, the context costs 3%.
 
-With the stock `--kv-resident 32768`, context costs nothing without the drafter
-and about 12% with it: the 256K KV pool (32768 of 262144 cells in VRAM, 2.58 GiB
-pinned in RAM) leaves 600 MiB of VRAM free after the drafter loads, so the verify
-window reads more experts over PCIe. Draft acceptance stays high (~60-78%), so
-the loss is bandwidth, not guessing.
+`--kv-resident` sweep (medians, same protocol):
 
-Dropping to `--kv-resident 20480` fixes that and helps both contexts: 600 -> 775
-MiB free at 256K, and the decode numbers above. Long prompt at 128K with
-kv-resident 20480 (17,480 tokens): prefill **1749 t/s** (12.6 s), decode 78.2
-then 90.4.
+| Context | 16384 | 20480 | 24576 | 32768 | 65536 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128K | 86.7 | 89.3 | 88.4 | 87.5 | 86.3 |
+| 256K | 88.2 | 86.6 | - | 81.5 | 84.3 |
+
+At 128K the knob does nothing (the spread is run-to-run noise, +-2). At 256K,
+16384-20480 is about 5% ahead of 32768. Leave it at 20480 - it is never worse
+and sometimes better.
+
+**Cold-run warning.** The first measured answer after a load is 20-40% slow:
+53.3 on an arm whose median is 62.0, 60.7 on one whose median is 81.5. One
+"Hi" warm-up is not enough - discard the first real run, or warm with a full
+250-token answer. An earlier commit here quoted 81.7 / 72.2 for MTP-on from
+such a cold pass; the sweep above replaced those numbers, and the MTP gain was
+understated as a result.
 
 The first five runs after a load at 256K are cold: 42.3 / 53.9 / 68.4 / 68.5 /
 71.9 (median 68.4). The next five: 68.0 / 69.7 / 75.9 / 72.2 / 73.7 (median
