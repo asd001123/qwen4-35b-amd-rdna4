@@ -68,15 +68,40 @@ STRATA_ATTN_LANECELL=0 + STRATA_HIP_WMMA=1 + STRATA_MTP_SIDE_STREAM=1 + STRATA_P
 baseline and well below LANECELL alone. Switch fatigue is real: these options were
 tuned for configurations where experts spill to RAM.
 
-### MTP (draft layer) — off
+### MTP (draft layer) — ON (revised 2026-12-12)
 
-| Card | MTP cost | Verdict |
-| --- | --- | --- |
-| this (16 GB) | ~1.26 GB VRAM, draft accept rate 55-70% | off |
-| RTX 4060 8 GB (reported) | shrinks expert cache 1,941 → 730 slots, −20-23% prefill | off |
+This was listed as "off" on a VRAM argument, not on a decode measurement. The
+measurement now exists and it says on: **61.8 → 81.7 t/s median (+32%)**, same
+model, same pack, same 128K context, same protocol, five runs each.
 
-On a card where VRAM is the binding constraint, 1.26 GB of draft weights buys
-less than 1.26 GB of expert cache — roughly 700 experts.
+| | decode median | decode mean | prefill | VRAM for the drafter |
+| --- | ---: | ---: | ---: | ---: |
+| MTP off | 61.8 | 59.1 | 158 t/s | — |
+| **MTP on** | **81.7** | **77.4** | 144 t/s | 1955 MiB |
+
+Draft acceptance 54-66% (`drafts accepted 44 of 76`). The drafter does not push
+experts out: the engine reported 100% of experts in VRAM and ~600 MiB of VRAM
+free after load. The old reasoning assumed the 1.3 GB would come out of the
+expert cache; with this pack at 128K it does not.
+
+What is still true from the old note:
+
+- The RTX 4060 8 GB report (expert cache 1,941 → 730 slots, −20-23% prefill)
+  stands. **8 GB is where the trade turns bad**, not 16 GB.
+- Pushing context or the VRAM reserve further re-creates the squeeze: measure
+  before assuming +32% at 256K.
+
+How to turn it on (the launcher alone will not do it — see docs/05 pitfall 8):
+
+```
+python <strata>\control\tools\mtp_qwen4_rt.py \
+  --gguf mtp-Qwen4-35B-A3B-Q8_0.gguf --out mtp\rt
+```
+
+then point the run config at that **directory** (`qwen4_mtp`, `mtp`: true, and
+`--mtp <dir>` in `args`) and start with `serve\server.py --config <that json>`.
+`scripts\enable-mtp.py` does both steps. Verify with the engine log: it must
+print `strata mtp: draft layer loaded` and later `drafts accepted N of M`.
 
 ### `--tune quick` / `--tune thorough`
 

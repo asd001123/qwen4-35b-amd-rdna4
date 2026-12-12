@@ -13,6 +13,7 @@ temperature 0.7, 250-token cap, one warm-up then three-four runs.
 | 3 | llama.cpp Vulkan b13095 | `UD-IQ2_XXS` | 32K | 42.3 – 79.5 | 1400 | 100% of experts in VRAM |
 | 4 | llama.cpp Vulkan b13095 | `UD-IQ2_XXS` | 128K | 19.3 – 24.9 | — | ~8% of experts pushed to RAM |
 | 5 | **Strata 0.1.76** | **`UD-IQ4_XS`** | **128K** | **56.0 – 59.2** | ~115 | **chosen** |
+| 6 | **Strata 0.1.76** | **`UD-IQ4_XS` + `mtp\rt`** | **128K** | **75.2 - 88.0** | ~144 | **chosen, MTP on: +32%** |
 
 ## Run 1 — `.strata` Balanced
 
@@ -138,3 +139,51 @@ Same prompt:
 No template, a point of view, and sentences that could not have come from a
 form-filling model. The difference between 89.3% and ~95% agreement is visible
 in 150 words.
+
+
+## Run 6 - same model, MTP draft layer on (2026-12-12)
+
+Same machine, same model file, same pack, same environment variables, same
+128K context, same prompt and protocol as Run 5. The only change is the MTP
+draft layer:
+
+```
+python E:\ai\Strata\control\tools\mtp_qwen4_rt.py \
+  --gguf mtp-Qwen4-35B-A3B-Q8_0.gguf --out mtp\rt
+
+python E:\ai\Strata\control\serve\server.py --engine strata \
+  --config %LOCALAPPDATA%\Strata\install\strata-qwen4-35b-a3b-ud-iq4_xs-mtp.json \
+  --port 8080
+```
+
+where the run config's `args` carry `--mtp <...>\mtp\rt` and `qwen4_mtp` /
+`mtp` say the same. The engine log then shows:
+
+```
+strata mtp: draft layer loaded (native Q8_0/Q8_0), 1955 MiB of VRAM (experts 816, dense 580)
+...
+strata serve: drafts accepted 44 of 76
+```
+
+### A/B, same protocol, 5 runs each
+
+| Arm | per-run decode (t/s) | median | mean |
+| --- | --- | ---: | ---: |
+| MTP off | 50.1 / 59.4 / 61.8 / 62.2 / 61.8 | 61.8 | 59.1 |
+| **MTP on** | 58.5 / 75.2 / 81.7 / 83.4 / 88.0 | **81.7** | **77.4** |
+
+Prefill: 158 t/s off, 144 t/s on (within noise on a 3-sentence answer).
+Draft acceptance: 54-66% across runs. No expert left the card: the engine
+reported 100% of experts in VRAM and ~600 MiB of VRAM still free after load.
+
+A longer-output check (256-token cap, 9 runs, first discarded) gave a median of
+83.3 t/s and a best of 89.2 t/s at the same settings.
+
+### Why the earlier verdict was "MTP off"
+
+docs/04 listed MTP as off on the reasoning that ~1.3 GB of draft weights buys
+less than the equivalent expert cache on a 16 GB card. That reasoning was not
+measured against decode: with the IQ4_XS pack the drafter loads into 1955 MiB
+and still leaves every expert on the card, so nothing is traded away. The
+cost shows up only when the context or the reserve is pushed further (see
+the caveat in docs/04).

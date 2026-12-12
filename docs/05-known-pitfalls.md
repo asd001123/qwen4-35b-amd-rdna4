@@ -148,3 +148,33 @@ effect: experts resident went 5,897 → 6,142 (+245, +2.4 points of hit rate) an
 decode stayed inside noise. Three-plus GB of the 16 GB is Windows desktop
 composition and driver reserve and cannot be reclaimed. Do not expect an
 uninstall to be the fix.
+
+## 8. `strata launch --mtp on` silently drops the draft layer on a GGUF build
+
+**Symptom** `--mtp on` is accepted, the start says the model is ready, and decode
+stays at 58-62 t/s. Nothing in the start's output mentions the drafter.
+
+**Cause** For a GGUF build the engine wants `--mtp <runtime directory>` — the
+folder `tools/mtp_qwen4_rt.py` wrote, the one holding `dense.bin`. The launcher
+instead writes the `.strata` sidecar path (`Qwen4-35B-A3B-MTP.strata`) into the
+run config's `qwen4_mtp`. The start then checks that path and drops the layer
+when `<dir>/dense.bin` is missing, silently.
+
+**How to tell** Look at the engine log's command line (`strata ... engine
+started:`). If there is no `--mtp <dir>` in it, there is no drafter, whatever
+the flags said. With a working drafter the log also carries:
+
+```
+strata mtp: draft layer loaded (native Q8_0/Q8_0), 1955 MiB of VRAM (experts 816, dense 580)
+```
+
+and each answer ends with `drafts accepted N of M`.
+
+**Fix** Build the runtime and point the run config at the directory, then start
+with `serve\server.py --config <json>` (which obeys it) rather than
+`strata launch` (which rewrites the sidecar path). `scripts\enable-mtp.py` does
+both; `scripts\start-iq4-xs-mtp.bat` starts it.
+
+**Wrong number to quote** The `--spec 2` that is already in the run config's
+args is inert without `--mtp`: it only sizes the verify window. Seeing `--spec`
+in the args does not mean drafting is on.

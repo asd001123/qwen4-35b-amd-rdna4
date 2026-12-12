@@ -9,6 +9,7 @@
     "measured_bandwidth_gbs": 280.3
   },
   "measured_at": "2026-12-09",
+  "updated_at": "2026-12-12",
   "protocol": {
     "stream": false,
     "thinking": "off",
@@ -89,7 +90,46 @@
       "long_output_tok_s": 56.6,
       "long_output_tokens": 217,
       "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
-      "verdict": "CHOSEN: 20% faster than Compact at 2x the precision"
+      "verdict": "CHOSEN (2026-12-09): 20% faster than Compact at 2x the precision"
+    },
+    {
+      "id": "strata-iq4-xs-gguf-mtp-off-20261212",
+      "measured_at": "2026-12-12",
+      "engine": "strata 0.1.76 (strata.exe)",
+      "format": "GGUF + native expert pack",
+      "model": "UD-IQ4_XS",
+      "bits_per_expert": 4.25,
+      "context": 131072,
+      "mtp": "off",
+      "decode_tok_s": [50.1, 59.4, 61.8, 62.2, 61.8],
+      "decode_median": 61.8,
+      "decode_mean": 59.1,
+      "prefill_tok_s": 158.0,
+      "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
+      "verdict": "same-model baseline for the MTP A/B"
+    },
+    {
+      "id": "strata-iq4-xs-gguf-mtp-on-20261212",
+      "measured_at": "2026-12-12",
+      "engine": "strata 0.1.76 (strata.exe)",
+      "format": "GGUF + native expert pack + MTP rt",
+      "model": "UD-IQ4_XS",
+      "bits_per_expert": 4.25,
+      "context": 131072,
+      "mtp": "on",
+      "mtp_runtime": "mtp/rt (dense.bin 1148401664 B, experts.bin 855638016 B)",
+      "mtp_vram_mib": 1955,
+      "draft_accept_pct": [54, 66],
+      "decode_tok_s": [58.5, 75.2, 81.7, 83.4, 88.0],
+      "decode_median": 81.7,
+      "decode_mean": 77.4,
+      "prefill_tok_s": 143.8,
+      "long_output_tok_s": 83.3,
+      "long_output_best_tok_s": 89.2,
+      "long_output_tokens": 256,
+      "long_output_runs": 9,
+      "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
+      "verdict": "CHOSEN (2026-12-12): +32% over the same model with MTP off"
     }
   ],
   "switch_ab": [

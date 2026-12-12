@@ -4,9 +4,15 @@ Everything here was measured on one machine, on 2026-12-09. No number is
 projected: each one comes from a run whose log is summarised below.
 
 **Short version: Strata with the Unsloth `UD-IQ4_XS` GGUF runs this 35B MoE
-model at 58 tok/s decode on a 16 GB AMD card, at 128K context, with 4.25 bits
-per expert weight.** Every other route tried on the same card was slower, or
-faster only by shrinking the context to something unusable.
+model at 58-62 tok/s decode on a 16 GB AMD card, at 128K context, with 4.25
+bits per expert weight. Switching its MTP draft layer on takes the same model,
+same context, same bit width to 81.7 tok/s (+32%).** Every other route tried on
+the same card was slower, or faster only by shrinking the context to something
+unusable.
+
+Status: the MTP-on row was measured on 2026-12-12 on the same machine; everything
+else on 2026-12-09. The MTP section below says what changed and why the earlier
+verdict ("MTP off") was wrong.
 
 ---
 
@@ -34,7 +40,7 @@ Two numbers about the GPU matter more than its name:
 ## Results
 
 All decode figures are single-stream, thinking off, `temperature 0.7`, 250-token
-cap, three or four runs after one warm-up, medians or means as noted.
+cap, one warm-up then three to five runs, medians or means as noted.
 
 | Route | Model | Context | Decode | Quality (bits/expert) | Verdict |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -42,10 +48,29 @@ cap, three or four runs after one warm-up, medians or means as noted.
 | Strata | `.strata` Compact | 128K | **48.4 t/s** | 2.13 | Works, but template-flat output |
 | llama.cpp Vulkan | `UD-IQ2_XXS` GGUF | 32K | **79.5 t/s** | 1.93 | Fast, but 32K context is unusable |
 | llama.cpp Vulkan | `UD-IQ2_XXS` GGUF | 128K | **21 t/s** | 1.93 | 128K does not fit — 4× slower |
-| **Strata** | **`UD-IQ4_XS` GGUF** | **128K** | **58.0 t/s** | **4.25** | **Best on this card** |
+| Strata | `UD-IQ4_XS` GGUF | 128K | **58.0 t/s** | 4.25 | Best without a drafter |
+| **Strata + MTP** | **`UD-IQ4_XS` GGUF + `mtp\rt`** | **128K** | **81.7 t/s** | **4.25** | **Best on this card — +32%** |
 
-The last row is the point of the repository: **20% faster than Compact while
-doubling the precision**, at the full 128K context.
+The last row is the point of the repository: **40% faster than Compact, at
+double the precision, at the full 128K context** — and faster than the Vulkan
+route that needed a 32K context to get there.
+
+### The MTP row, in one paragraph
+
+The Unsloth build ships an MTP sidecar (`mtp-Qwen4-35B-A3B-Q8_0.gguf`, 2.01 GB).
+Converted to a runtime with `tools/mtp_qwen4_rt.py` and passed as `--mtp <dir>`,
+it drafts about two tokens per step; on this card **~58% of them are accepted**
+(engine log: `drafts accepted 44 of 76`). Decode goes from 58-62 to **81.7
+median / 88.0 best**; prefill is unchanged (~144 t/s); VRAM cost is 1955 MiB and
+no expert leaves the card. Same-metric A/B, one variable, 5 runs each:
+
+| | decode median | decode mean |
+| --- | ---: | ---: |
+| `UD-IQ4_XS`, MTP off | 61.8 | 59.1 |
+| `UD-IQ4_XS`, MTP on | **81.7** | **77.4** |
+
+Scripts: `scripts\enable-mtp.py` (one-time convert + run-config patch) and
+`scripts\start-iq4-xs-mtp.bat` (start with the drafter on).
 
 ### Why the Vulkan number is not a win
 
@@ -110,8 +135,10 @@ card; both are explained in
 | [docs/06-comparison-with-other-gpus.md](docs/06-comparison-with-other-gpus.md) | Published figures for 4060 / 4070 / 5060 Ti, and what they mean |
 | [docs/07-why-speed-works-this-way.md](docs/07-why-speed-works-this-way.md) | The bandwidth model, and why MoE changes it |
 
-Scripts: `fetch-iq4-xs.py` (download), `start-iq4-xs.bat` (launch),
-`bench.py` (measure decode/prefill).
+Scripts: `fetch-iq4-xs.py` (download), `start-iq4-xs.bat` (launch, MTP off),
+`enable-mtp.py` (build the drafter runtime + patch the run config),
+`start-iq4-xs-mtp.bat` (launch with the drafter on), `bench.py` (measure
+decode/prefill).
 
 ---
 
