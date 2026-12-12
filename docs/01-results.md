@@ -187,3 +187,37 @@ measured against decode: with the IQ4_XS pack the drafter loads into 1955 MiB
 and still leaves every expert on the card, so nothing is traded away. The
 cost shows up only when the context or the reserve is pushed further (see
 the caveat in docs/04).
+
+## Run 7 - the same MTP pair at 256K context (2026-12-12)
+
+Only `--max-context` changed (131072 -> 262144); the pack, the environment
+variables, the drafter and the protocol are Run 6's.
+
+Engine log at load, with the drafter on:
+
+```
+strata generate: KV streaming: 32768 of 262144 cells per QSA layer in VRAM, the K/V in 2.58 GiB of pinned RAM
+strata mtp: draft layer loaded (native Q8_0/Q8_0), 1955 MiB of VRAM (experts 816, dense 580)
+strata serve: 606 MiB of VRAM free with everything loaded
+```
+
+| Arm | per-run decode (t/s) | median | mean |
+| --- | --- | ---: | ---: |
+| MTP off, 256K | 56.2 / 61.5 / 62.3 / 62.1 / 61.9 | 61.9 | 60.8 |
+| MTP on, 256K, cold batch | 42.3 / 53.9 / 68.4 / 68.5 / 71.9 | 68.4 | 61.0 |
+| **MTP on, 256K, warm batch** | 68.0 / 69.7 / 75.9 / 72.2 / 73.7 | **72.2** | **71.9** |
+
+`--max-context` alone changes nothing without the drafter (61.8 -> 61.9). With
+it, the 128K number (81.7) drops to 72.2 at 256K: the KV pool leaves 600 MiB of
+VRAM after load, so a verify window costs more expert reads. Acceptance does not
+fall (99/151, 107/137, 108/171, 126/174, 131/201 across the runs) - the loss is
+bandwidth, not the drafter guessing badly.
+
+Long prompt at 256K allocation (17,480 tokens):
+
+| Call | prefill | decode |
+| --- | ---: | ---: |
+| first (cold) | 785 t/s | 68.8 t/s |
+| second (prompt cached) | - | 72.9 t/s |
+
+So depth is not the cost; the reserved context is.

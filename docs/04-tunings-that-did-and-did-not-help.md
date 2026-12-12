@@ -88,8 +88,13 @@ What is still true from the old note:
 
 - The RTX 4060 8 GB report (expert cache 1,941 → 730 slots, −20-23% prefill)
   stands. **8 GB is where the trade turns bad**, not 16 GB.
-- Pushing context or the VRAM reserve further re-creates the squeeze: measure
-  before assuming +32% at 256K.
+- **Context: 256K is measured, not assumed.** Same pack, same drafter, only
+  `--max-context` changed: 61.9 t/s with the drafter off, 72.2 warm with it on
+  (128K: 61.8 / 81.7). So the gain falls from +32% to +17% and the absolute
+  number loses ~12%. The 256K KV pool (2.58 GiB pinned, 32768 of 262144 cells
+  in VRAM) leaves 600 MiB free after load; draft acceptance does not fall
+  (60-78%), so it is bandwidth, not guessing. Raising `--kv-resident` or
+  dropping `--spec` to 2 is the untested next lever here.
 
 How to turn it on (the launcher alone will not do it — see docs/05 pitfall 8):
 

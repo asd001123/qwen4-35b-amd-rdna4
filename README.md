@@ -72,6 +72,29 @@ no expert leaves the card. Same-metric A/B, one variable, 5 runs each:
 Scripts: `scripts\enable-mtp.py` (one-time convert + run-config patch) and
 `scripts\start-iq4-xs-mtp.bat` (start with the drafter on).
 
+### Context scaling: 128K vs 256K (measured 2026-12-12)
+
+Same model, same pack, same protocol, only `--max-context` changed:
+
+| Context | MTP off (median) | MTP on (median) | MTP gain |
+| --- | ---: | ---: | ---: |
+| 128K | 61.8 | **81.7** | +32% |
+| 256K | 61.9 | **72.2** | +17% |
+
+The context size costs nothing without the drafter, and about 12% with it: the
+256K KV pool (32768 of 262144 cells in VRAM, 2.58 GiB pinned in RAM) leaves
+600 MiB of VRAM free after the drafter loads, so the verify window reads more
+experts over PCIe. Draft acceptance stays high (~60-78%), so the loss is
+bandwidth, not guessing.
+
+The first five runs after a load at 256K are cold: 42.3 / 53.9 / 68.4 / 68.5 /
+71.9 (median 68.4). The next five: 68.0 / 69.7 / 75.9 / 72.2 / 73.7 (median
+72.2). Quote the warm number and say so.
+
+A real long prompt at 256K allocation (17,480 tokens): prefill **785 tok/s**
+(22 s), decode 68.8 then 72.9 as the second call reused the prompt. Depth
+itself costs little; the allocation does.
+
 ### Why the Vulkan number is not a win
 
 Vulkan reached 79.5 tok/s only with `-c 32768`. At `-c 131072` the same model,

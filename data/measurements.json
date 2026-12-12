@@ -130,6 +130,41 @@
       "long_output_runs": 9,
       "env": {"STRATA_HIP_WMMA": "1", "STRATA_ATTN_LANECELL": "0"},
       "verdict": "CHOSEN (2026-12-12): +32% over the same model with MTP off"
+    },
+    {
+      "id": "strata-iq4-xs-gguf-mtp-off-256k-20261212",
+      "measured_at": "2026-12-12",
+      "engine": "strata 0.1.76 (strata.exe)",
+      "format": "GGUF + native expert pack",
+      "model": "UD-IQ4_XS",
+      "bits_per_expert": 4.25,
+      "context": 262144,
+      "mtp": "off",
+      "decode_tok_s": [56.2, 61.5, 62.3, 62.1, 61.9],
+      "decode_median": 61.9,
+      "decode_mean": 60.8,
+      "prefill_tok_s": 137.9,
+      "kv_pinned_gib": 2.58,
+      "verdict": "context alone costs nothing without the drafter"
+    },
+    {
+      "id": "strata-iq4-xs-gguf-mtp-on-256k-20261212",
+      "measured_at": "2026-12-12",
+      "engine": "strata 0.1.76 (strata.exe)",
+      "format": "GGUF + native expert pack + MTP rt",
+      "model": "UD-IQ4_XS",
+      "bits_per_expert": 4.25,
+      "context": 262144,
+      "mtp": "on",
+      "mtp_vram_mib": 1955,
+      "vram_free_mib_after_load": 606,
+      "draft_accept_pct": [60, 78],
+      "decode_tok_s": [68.0, 69.7, 75.9, 72.2, 73.7],
+      "decode_median": 72.2,
+      "decode_mean": 71.9,
+      "cold_batch_tok_s": [42.3, 53.9, 68.4, 68.5, 71.9],
+      "long_prompt": {"tokens": 17480, "prefill_tok_s": 785, "decode_tok_s": [68.8, 72.9]},
+      "verdict": "+17% over 256K without the drafter; 12% below the 128K number"
     }
   ],
   "switch_ab": [
