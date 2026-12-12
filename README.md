@@ -76,16 +76,26 @@ Scripts: `scripts\enable-mtp.py` (one-time convert + run-config patch) and
 
 Same model, same pack, same protocol, only `--max-context` changed:
 
-| Context | MTP off (median) | MTP on (median) | MTP gain |
+| Context | MTP off | MTP on (kv-resident 32768) | MTP on (kv-resident 20480) |
 | --- | ---: | ---: | ---: |
-| 128K | 61.8 | **81.7** | +32% |
-| 256K | 61.9 | **72.2** | +17% |
+| 128K | 61.8 | 81.7 | **89.3** |
+| 256K | 61.9 | 72.2 | **87.1** |
 
-The context size costs nothing without the drafter, and about 12% with it: the
-256K KV pool (32768 of 262144 cells in VRAM, 2.58 GiB pinned in RAM) leaves
-600 MiB of VRAM free after the drafter loads, so the verify window reads more
-experts over PCIe. Draft acceptance stays high (~60-78%), so the loss is
-bandwidth, not guessing.
+All medians, same protocol. `--kv-resident 20480` (the engine's minimum) is the
+cheapest 5-9% in this repository: it keeps fewer KV cells in VRAM and hands the
+rest to the expert cache, and at 256K it more than undoes the loss the reserved
+context caused (72.2 -> 87.1). `--spec 3` vs `--spec 2` is noise (86.7 vs 87.1).
+
+With the stock `--kv-resident 32768`, context costs nothing without the drafter
+and about 12% with it: the 256K KV pool (32768 of 262144 cells in VRAM, 2.58 GiB
+pinned in RAM) leaves 600 MiB of VRAM free after the drafter loads, so the verify
+window reads more experts over PCIe. Draft acceptance stays high (~60-78%), so
+the loss is bandwidth, not guessing.
+
+Dropping to `--kv-resident 20480` fixes that and helps both contexts: 600 -> 775
+MiB free at 256K, and the decode numbers above. Long prompt at 128K with
+kv-resident 20480 (17,480 tokens): prefill **1749 t/s** (12.6 s), decode 78.2
+then 90.4.
 
 The first five runs after a load at 256K are cold: 42.3 / 53.9 / 68.4 / 68.5 /
 71.9 (median 68.4). The next five: 68.0 / 69.7 / 75.9 / 72.2 / 73.7 (median

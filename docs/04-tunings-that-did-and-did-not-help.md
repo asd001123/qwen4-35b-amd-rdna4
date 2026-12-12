@@ -135,3 +135,22 @@ from configurations where experts spill to RAM and this one keeps them resident.
 This is the single most useful lesson in the repository: on this card the
 *format and quant* decision dominated every runtime switch, by an order of
 magnitude.
+
+### `--kv-resident` - the one that did help (2026-12-12)
+
+Listed elsewhere as a memory trade; measured, it is a speed trade too, and the
+best one here. Same pack, same drafter, only this number changed:
+
+| Context | kv-resident 32768 | kv-resident 20480 | delta |
+| --- | ---: | ---: | ---: |
+| 128K | 81.7 | **89.3** | +9% |
+| 256K | 72.2 | **87.1** | +21% |
+
+20480 is the engine's minimum (`--kv-resident` help). Fewer KV cells in VRAM
+means more room for the expert cache: 606 -> 775 MiB free at 256K, and at 256K
+it more than pays back the ~12% that the reserved context was costing.
+
+`--spec 3` vs `--spec 2`: 87.1 vs 86.7 median. Noise; leave it at the default.
+
+Still open: a conversation that really fills the window. Streaming more KV from
+pinned RAM could cost more there than the expert cache gains.

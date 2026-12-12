@@ -221,3 +221,30 @@ Long prompt at 256K allocation (17,480 tokens):
 | second (prompt cached) | - | 72.9 t/s |
 
 So depth is not the cost; the reserved context is.
+
+## Run 8 - `--kv-resident` is the cheapest lever (2026-12-12)
+
+Run 6/7 left one knob named as untested: the KV residency. Tested, and it is
+worth more than the context cost it fixes. Everything else unchanged.
+
+| Context | kv-resident | spec | per-run decode (t/s) | median | mean |
+| --- | ---: | ---: | --- | ---: | ---: |
+| 128K | 32768 | 3 | 58.5 / 75.2 / 81.7 / 83.4 / 88.0 | 81.7 | 77.4 |
+| **128K** | **20480** | 3 | 69.4 / 89.3 / 90.7 / 91.0 / 87.3 | **89.3** | **85.5** |
+| 256K | 32768 | 3 | 68.0 / 69.7 / 75.9 / 72.2 / 73.7 | 72.2 | 71.9 |
+| **256K** | **20480** | 3 | 66.0 / 87.1 / 93.3 / 88.7 / 83.0 | **87.1** | **83.6** |
+| 256K | 20480 | 2 | 71.6 / 87.5 / 86.7 / 89.9 / 86.3 | 86.7 | 84.4 |
+
+`--kv-resident N` keeps N cells of each QSA layer in VRAM and streams the rest
+from pinned RAM; 20480 is the engine's minimum. Dropping from 32768 to 20480
+freed 600 -> 775 MiB of VRAM at 256K, which the expert cache used instead.
+
+`--spec 3` versus `--spec 2` is inside the noise (87.1 vs 86.7 median), so the
+window width is not where the time goes.
+
+Long prompt at 128K with kv-resident 20480 (17,480 tokens): prefill 1749 t/s
+(12.6 s), decode 78.2 / 90.4. The second call reused the prompt.
+
+Caveat: these are short prompts. The lever trades KV streaming for expert
+residency, so a conversation that actually fills the window is the case still to
+measure.
